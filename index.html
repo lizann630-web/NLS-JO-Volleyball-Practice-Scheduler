@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval'; script-src 'self' 'unsafe-inline' 'unsafe-eval';">
+    <title>NL-S JO Volleyball Practice Schedule Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .info-section {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .info-box {
+            background: rgba(255,255,255,0.1);
+            padding: 10px 15px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .controls {
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .team-setup {
+            background: #e8f5e8;
+            padding: 20px;
+            margin: 20px;
+            border-radius: 8px;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .team-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border: 1px solid #ddd;
+        }
+        
+        .team-card input, .team-card select {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+        }
+        
+        button {
+            padding: 10px 15px;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40,167,69,0.3);
+        }
+        
+        .export-btn {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+        }
+        
+        .danger-btn {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+        
+        .schedule-area {
+            padding: 20px;
+            min-height: 400px;
+        }
+        
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .time-slot {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .court-slot {
+            background: #e3f2fd;
+            border: 1px solid #bbdefb;
+            border-radius: 6px;
+            padding: 10px;
+            margin: 5px 0;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .court-slot:hover {
+            background: #d1ecf1;
+        }
+        
+        .assigned {
+            background: #d4edda;
+            border-color: #c3e6cb;
+        }
+        
+        .status {
+            margin: 20px;
+            padding: 15px;
+            background: #e9ecef;
+            border-radius: 8px;
+            font-family: monospace;
+        }
+        
+        @media (max-width: 768px) {
+            .team-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .info-section {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏐 NL-S JO Volleyball Practice Schedule Manager</h1>
+            <div class="info-section">
+                <div class="info-box">
+                    <strong>Season:</strong> January 4 - April 19, 2026
+                </div>
+                <div class="info-box">
+                    <strong>Facility:</strong> NL-S High School
+                </div>
+                <div class="info-box">
+                    <strong>Active Teams:</strong> <span id="team-count">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <h2>🎛️ Control Panel</h2>
+            <button type="button" id="add-team-btn">➕ Add Team</button>
+            <button type="button" id="load-teams-btn" class="export-btn">📋 Load Sample Teams</button>
+            <button type="button" id="generate-schedule-btn" class="export-btn">🔄 Generate Schedule</button>
+            <button type="button" id="clear-all-btn" class="danger-btn">🗑️ Clear All</button>
+        </div>
+        
+        <div class="team-setup">
+            <h2>⚙️ Team Management</h2>
+            <p>Add and manage your volleyball teams below.</p>
+            <div class="team-grid" id="team-container">
+                <!-- Teams will be added here -->
+            </div>
+        </div>
+        
+        <div class="schedule-area">
+            <h2>📅 Practice Schedule</h2>
+            <div class="schedule-grid" id="schedule-container">
+                <!-- Schedule will be generated here -->
+            </div>
+        </div>
+        
+        <div class="status" id="status-log">
+            <strong>Status Log:</strong><br>
+            Ready to start. Click buttons to test functionality.
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        // Global variables
+        let teams = [];
+        let scheduleData = {};
+        
+        // Log function for debugging
+        function logStatus(message) {
+            const log = document.getElementById('status-log');
+            const timestamp = new Date().toLocaleTimeString();
+            log.innerHTML += `<br>[${timestamp}] ${message}`;
+            console.log(message);
+        }
+        
+        // Test if JavaScript is working
+        document.addEventListener('DOMContentLoaded', function() {
+            logStatus('🎉 JavaScript is working! Page loaded successfully.');
+            setupEventListeners();
+            updateTeamCount();
+        });
+        
+        function setupEventListeners() {
+            logStatus('Setting up button event listeners...');
+            
+            // Add Team button
+            const addTeamBtn = document.getElementById('add-team-btn');
+            if (addTeamBtn) {
+                addTeamBtn.addEventListener('click', function() {
+                    logStatus('Add Team button clicked!');
+                    addTeam();
+                });
+                logStatus('✓ Add Team button ready');
+            }
+            
+            // Load Teams button
+            const loadTeamsBtn = document.getElementById('load-teams-btn');
+            if (loadTeamsBtn) {
+                loadTeamsBtn.addEventListener('click', function() {
+                    logStatus('Load Teams button clicked!');
+                    loadSampleTeams();
+                });
+                logStatus('✓ Load Teams button ready');
+            }
+            
+            // Generate Schedule button
+            const generateBtn = document.getElementById('generate-schedule-btn');
+            if (generateBtn) {
+                generateBtn.addEventListener('click', function() {
+                    logStatus('Generate Schedule button clicked!');
+                    generateSchedule();
+                });
+                logStatus('✓ Generate Schedule button ready');
+            }
+            
+            // Clear All button
+            const clearBtn = document.getElementById('clear-all-btn');
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function() {
+                    logStatus('Clear All button clicked!');
+                    clearAll();
+                });
+                logStatus('✓ Clear All button ready');
+            }
+            
+            logStatus('All event listeners setup complete!');
+        }
+        
+        function addTeam() {
+            const teamNumber = teams.length + 1;
+            const newTeam = {
+                id: teamNumber,
+                name: `Team ${teamNumber}`,
+                ageGroup: '14U',
+                coach: 'Coach Name'
+            };
+            
+            teams.push(newTeam);
+            logStatus(`Added ${newTeam.name} to the roster`);
+            renderTeams();
+            updateTeamCount();
+        }
+        
+        function removeTeam(teamId) {
+            const teamIndex = teams.findIndex(t => t.id === teamId);
+            if (teamIndex !== -1) {
+                const teamName = teams[teamIndex].name;
+                teams.splice(teamIndex, 1);
+                logStatus(`Removed ${teamName} from the roster`);
+                renderTeams();
+                updateTeamCount();
+            }
+        }
+        
+        function loadSampleTeams() {
+            teams = [
+                {id: 1, name: '10U Lightning', ageGroup: '10U', coach: 'Coach Johnson'},
+                {id: 2, name: '12U Storm', ageGroup: '12U', coach: 'Coach Davis'},
+                {id: 3, name: '14U Elite', ageGroup: '14U', coach: 'Coach Taylor'},
+                {id: 4, name: '16U Thunder', ageGroup: '16U', coach: 'Coach Wilson'},
+                {id: 5, name: '17U Dynasty', ageGroup: '17U', coach: 'Coach Martinez'}
+            ];
+            
+            logStatus(`Loaded ${teams.length} sample teams`);
+            renderTeams();
+            updateTeamCount();
+        }
+        
+        function renderTeams() {
+            const container = document.getElementById('team-container');
+            if (!container) {
+                logStatus('❌ Error: Team container not found');
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            teams.forEach(function(team) {
+                const teamCard = document.createElement('div');
+                teamCard.className = 'team-card';
+                teamCard.innerHTML = `
+                    <input type="text" value="${team.name}" onchange="updateTeamName(${team.id}, this.value)">
+                    <select onchange="updateTeamAge(${team.id}, this.value)">
+                        <option value="10U" ${team.ageGroup === '10U' ? 'selected' : ''}>10U</option>
+                        <option value="12U" ${team.ageGroup === '12U' ? 'selected' : ''}>12U</option>
+                        <option value="14U" ${team.ageGroup === '14U' ? 'selected' : ''}>14U</option>
+                        <option value="16U" ${team.ageGroup === '16U' ? 'selected' : ''}>16U</option>
+                        <option value="17U" ${team.ageGroup === '17U' ? 'selected' : ''}>17U</option>
+                    </select>
+                    <input type="text" value="${team.coach}" onchange="updateTeamCoach(${team.id}, this.value)">
+                    <button type="button" onclick="removeTeam(${team.id})" class="danger-btn">Remove Team</button>
+                `;
+                container.appendChild(teamCard);
+            });
+            
+            logStatus(`Rendered ${teams.length} teams`);
+        }
+        
+        function updateTeamName(teamId, newName) {
+            const team = teams.find(t => t.id === teamId);
+            if (team) {
+                team.name = newName;
+                logStatus(`Updated team ${teamId} name to: ${newName}`);
+            }
+        }
+        
+        function updateTeamAge(teamId, newAge) {
+            const team = teams.find(t => t.id === teamId);
+            if (team) {
+                team.ageGroup = newAge;
+                logStatus(`Updated team ${teamId} age group to: ${newAge}`);
+            }
+        }
+        
+        function updateTeamCoach(teamId, newCoach) {
+            const team = teams.find(t => t.id === teamId);
+            if (team) {
+                team.coach = newCoach;
+                logStatus(`Updated team ${teamId} coach to: ${newCoach}`);
+            }
+        }
+        
+        function generateSchedule() {
+            const container = document.getElementById('schedule-container');
+            if (!container) {
+                logStatus('❌ Error: Schedule container not found');
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            const timeSlots = [
+                '1:00-3:00 PM (Auxiliary)',
+                '3:00-5:00 PM (All Courts)',
+                '5:00-7:00 PM (All Courts)',
+                '7:00-9:00 PM (All Courts)'
+            ];
+            
+            const courts = ['Main Gym 1', 'Main Gym 2', 'Main Gym 3', 'Auxiliary'];
+            
+            timeSlots.forEach(function(timeSlot) {
+                const slotDiv = document.createElement('div');
+                slotDiv.className = 'time-slot';
+                slotDiv.innerHTML = `<h3>${timeSlot}</h3>`;
+                
+                const isLimited = timeSlot.includes('1:00-3:00');
+                const availableCourts = isLimited ? ['Auxiliary'] : courts;
+                
+                availableCourts.forEach(function(court) {
+                    const courtDiv = document.createElement('div');
+                    courtDiv.className = 'court-slot';
+                    courtDiv.innerHTML = `${court}<br><small>Available</small>`;
+                    courtDiv.onclick = function() {
+                        assignTeam(courtDiv, timeSlot, court);
+                    };
+                    slotDiv.appendChild(courtDiv);
+                });
+                
+                container.appendChild(slotDiv);
+            });
+            
+            logStatus('Generated practice schedule with 4 time slots');
+        }
+        
+        function assignTeam(courtElement, timeSlot, court) {
+            if (teams.length === 0) {
+                alert('Please add teams first!');
+                return;
+            }
+            
+            const teamName = prompt('Enter team name to assign:');
+            if (teamName) {
+                courtElement.innerHTML = `${court}<br><strong>${teamName}</strong>`;
+                courtElement.className = 'court-slot assigned';
+                logStatus(`Assigned ${teamName} to ${court} during ${timeSlot}`);
+            }
+        }
+        
+        function updateTeamCount() {
+            const countElement = document.getElementById('team-count');
+            if (countElement) {
+                countElement.textContent = teams.length;
+            }
+        }
+        
+        function clearAll() {
+            if (confirm('Clear all teams and schedule data?')) {
+                teams = [];
+                scheduleData = {};
+                renderTeams();
+                updateTeamCount();
+                
+                const scheduleContainer = document.getElementById('schedule-container');
+                if (scheduleContainer) {
+                    scheduleContainer.innerHTML = '';
+                }
+                
+                logStatus('🗑️ Cleared all data');
+            }
+        }
+        
+        // Make functions globally available
+        window.updateTeamName = updateTeamName;
+        window.updateTeamAge = updateTeamAge;
+        window.updateTeamCoach = updateTeamCoach;
+        window.removeTeam = removeTeam;
+        window.assignTeam = assignTeam;
+        
+        // Final test
+        logStatus('✅ All functions loaded and ready!');
+    </script>
+</body>
+</html>
